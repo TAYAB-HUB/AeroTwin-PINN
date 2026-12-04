@@ -41,4 +41,4 @@ git clone https://github.com/YOUR-USERNAME/AeroTwin-PINN.git
 cd AeroTwin-PINN
 pip install -r requirements.txt
 ```
-###© 2026 Team AeroTwin - Infotact Solutions Confidential. Keep Private till final evaluation on 05 Jan 2027.
+**© 2026 Team AeroTwin - Infotact Solutions Confidential. Keep Private till final evaluation on 05 Jan 2027.**
