@@ -28,31 +28,6 @@ We compare two approaches:
 | 2 | Manvi Asawa | **Data & Physics Lead** | [Manviasawa2005](https://github.com/Manviasawa2005) | Dataset, Preprocessing, EDA, Physics Notes, Contours |
 | 3 | Jishnu Raj | **Baseline ML & Evaluation Lead** | [jisshnuuraj7](https://github.com/jisshnuuraj7) | Baseline Models, Metrics (MSE/RMSE/R2), Comparison Tables |
 | 4 | Yogesh| **PINN Core + App Developer** | [Yogeshreddy18](https://github.com/Yogeshreddy18) | PINN Training (DeepXDE/PyTorch), Streamlit Dashboard |
-### 📁 Project Structure
-AeroTwin-PINN/
-├── data/ # Dataset (or Drive link if >50MB) + data/README.md
-├── notebooks/
-│ ├── 00_pinn_practice.ipynb # PINN tutorial test
-│ ├── 01_EDA.ipynb # EDA with 8-10 plots
-│ ├── 02_baseline.ipynb # RF, XGBoost, MLP baseline
-│ └── 03_PINN.ipynb # Main AeroTwin PINN model
-├── src/
-│ ├── preprocess.py # Cleaning + scaling pipeline
-│ ├── pinn_model.py # PINN architecture
-│ └── physics_loss.py # Navier-Stokes residual via autograd
-├── app/
-│ └── streamlit_app.py # AeroTwin Digital Twin Dashboard
-├── results/
-│ ├── baseline_metrics.csv
-│ ├── final_comparison.csv
-│ └── contours/ # True vs Predicted flow images
-├── docs/
-│ ├── AeroTwin_Report.pdf
-│ ├── AeroTwin_PPT.pptx
-│ └── physics_notes.md
-├── requirements.txt
-└── README.md
-
 ### 📊 Dataset
 **Primary (for PINN):** 2D Flow Past Cylinder / NACA 0012 Airfoil - Synthetic CFD data via DeepXDE (inputs: x,y,t,Re | outputs: u,v,p)
 **Secondary (for EDA + Regression):** UCI Airfoil Self-Noise Dataset
@@ -65,4 +40,5 @@ No large CSV in git. If file >50MB, upload to Google Drive and put link in `data
 git clone https://github.com/YOUR-USERNAME/AeroTwin-PINN.git
 cd AeroTwin-PINN
 pip install -r requirements.txt
-© 2026 Team AeroTwin - Infotact Solutions Confidential. Keep Private till final evaluation on 05 Jan 2027.
+```
+###© 2026 Team AeroTwin - Infotact Solutions Confidential. Keep Private till final evaluation on 05 Jan 2027.
