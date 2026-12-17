@@ -225,3 +225,11 @@ __marimo__/
 # Local virtual environments
 .venv/
 venv/
+
+
+# AeroTwin - Generated Cylinder Wake data
+data/processed/cylinder_wake_ml_dataset.csv.gz
+data/processed/cylinder_wake_train_test.npz
+
+# Generated prediction arrays
+results/linear_regression_predictions.npz
