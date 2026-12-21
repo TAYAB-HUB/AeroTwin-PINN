@@ -1,0 +1,29 @@
+{
+  "dataset_file": "cylinder_nektar_wake (1).mat",
+  "dataset_shapes": {
+    "X_star": [
+      5000,
+      2
+    ],
+    "t": [
+      200
+    ],
+    "U_star": [
+      5000,
+      2,
+      200
+    ],
+    "p_star": [
+      5000,
+      200
+    ]
+  },
+  "device": "cpu",
+  "seed": 42,
+  "epochs": 20,
+  "batch_size": 1024,
+  "physics_batch_size": 128,
+  "learning_rate": 0.001,
+  "lambda_physics": 0.1,
+  "reynolds_number_assumption": 100.0
+}
