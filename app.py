@@ -5,6 +5,7 @@ import torch.nn as nn
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 import os
 
 st.set_page_config(
@@ -342,6 +343,172 @@ st.info(
     "These results illustrate the trade-off between data-fitting "
     "accuracy and physical consistency."
 )
+
+
+# ------------------------------------------------------------------
+# 6. 3D Flow Field - NEW
+# What it does, in simple words:
+# Take one time value, predict U, V and Pressure on a full
+# X-Y grid with the chosen model, and show it as a 3D surface.
+# X is 1.0 to 8.0, Y is -2.0 to 2.0, Time is 0.0 to 19.9.
+# The height of the surface is the chosen variable.
+# The cylinder is upstream of X = 1.0, so it is not drawn here.
+# ------------------------------------------------------------------
+st.header("6. 3D Flow Field")
+
+st.caption(
+    "3D surface of the flow at one time. "
+    "Drag to rotate, scroll to zoom. "
+    "This is model prediction on a grid, not the raw CFD points."
+)
+
+
+def predict_grid(model, t_value, nx, ny):
+    """Predict U, V, P on an X-Y grid at one time. Returns xs, ys, U, V, P."""
+    xs = np.linspace(1.0, 8.0, nx, dtype=np.float32)
+    ys = np.linspace(-2.0, 2.0, ny, dtype=np.float32)
+    xx, yy = np.meshgrid(xs, ys)  # shape (ny, nx)
+
+    X_mean = np.asarray(norm["X_mean"], dtype=np.float32)
+    X_std = np.asarray(norm["X_std"], dtype=np.float32)
+    Y_mean = np.asarray(norm["Y_mean"], dtype=np.float32)
+    Y_std = np.asarray(norm["Y_std"], dtype=np.float32)
+
+    points = np.column_stack([
+        xx.ravel(),
+        yy.ravel(),
+        np.full(xx.size, t_value, dtype=np.float32),
+    ])
+    points_norm = (points - X_mean) / X_std
+
+    with torch.no_grad():
+        pred = model(
+            torch.tensor(points_norm, dtype=torch.float32)
+        ).numpy()
+
+    pred = pred * Y_std + Y_mean
+    u = pred[:, 0].reshape(ny, nx)
+    v = pred[:, 1].reshape(ny, nx)
+    p = pred[:, 2].reshape(ny, nx)
+    return xs, ys, u, v, p
+
+
+d1, d2, d3 = st.columns(3)
+with d1:
+    model_3d = st.selectbox(
+        "3D model", ["PINN", "Baseline Neural Network"], key="model_3d"
+    )
+with d2:
+    var_3d = st.selectbox(
+        "3D variable",
+        ["U velocity", "V velocity", "Pressure", "Speed"],
+        key="var_3d",
+    )
+with d3:
+    t_3d = st.slider(
+        "3D time", min_value=0.0, max_value=19.9, value=10.0, step=0.1,
+        key="time_3d",
+    )
+
+grid_3d = st.selectbox(
+    "Grid size (bigger = slower)",
+    ["Low - 25 x 15 (fast)", "Medium - 40 x 25", "High - 60 x 35 (slow)"],
+    index=1,
+    key="grid_3d",
+)
+nx_3d, ny_3d = {"Low - 25 x 15 (fast)": (25, 15),
+                "Medium - 40 x 25": (40, 25),
+                "High - 60 x 35 (slow)": (60, 35)}[grid_3d]
+
+if st.button("Show 3D Flow", type="primary", key="show_3d"):
+    model_for_3d = pinn_model if model_3d == "PINN" else baseline_model
+    xs, ys, u_grid, v_grid, p_grid = predict_grid(
+        model_for_3d, t_3d, nx_3d, ny_3d
+    )
+    speed_grid = np.sqrt(u_grid ** 2 + v_grid ** 2)
+
+    grids_3d = {
+        "U velocity": (u_grid, "U velocity", "RdBu"),
+        "V velocity": (v_grid, "V velocity", "RdBu"),
+        "Pressure": (p_grid, "Pressure", "Viridis"),
+        "Speed": (speed_grid, "Speed", "Viridis"),
+    }
+    z_grid, z_name, z_colors = grids_3d[var_3d]
+
+    tab_surface, tab_diff = st.tabs(["3D Surface", "PINN vs Baseline difference"])
+
+    with tab_surface:
+        fig3d = go.Figure(data=[
+            go.Surface(x=xs, y=ys, z=z_grid, colorscale=z_colors,
+                       colorbar=dict(title=z_name))
+        ])
+        fig3d.update_layout(
+            title=f"{var_3d} at Time = {t_3d}  |  Model: {model_3d}",
+            scene=dict(
+                xaxis_title="X",
+                yaxis_title="Y",
+                zaxis_title=z_name,
+                camera=dict(eye=dict(x=1.6, y=-1.6, z=1.1)),
+            ),
+            height=600,
+            margin=dict(l=0, r=0, b=0, t=50),
+        )
+        st.plotly_chart(fig3d, use_container_width=True)
+        st.caption(
+            f"Grid: {nx_3d} x {ny_3d} = {nx_3d * ny_3d} points. "
+            f"{z_name} range: {z_grid.min():.4f} to {z_grid.max():.4f}."
+        )
+
+    with tab_diff:
+        # Same grid, both models, show |PINN - Baseline|
+        _, _, u_pinn, v_pinn, p_pinn = predict_grid(pinn_model, t_3d, nx_3d, ny_3d)
+        _, _, u_base, v_base, p_base = predict_grid(baseline_model, t_3d, nx_3d, ny_3d)
+        diff_grids = {
+            "U velocity": np.abs(u_pinn - u_base),
+            "V velocity": np.abs(v_pinn - v_base),
+            "Pressure": np.abs(p_pinn - p_base),
+            "Speed": np.abs(np.sqrt(u_pinn ** 2 + v_pinn ** 2)
+                            - np.sqrt(u_base ** 2 + v_base ** 2)),
+        }
+        diff_grid = diff_grids[var_3d]
+        fig_diff = go.Figure(data=[
+            go.Surface(x=xs, y=ys, z=diff_grid, colorscale="Oranges",
+                       colorbar=dict(title=f"|PINN - Baseline| {z_name}"))
+        ])
+        fig_diff.update_layout(
+            title=f"Difference in {var_3d} at Time = {t_3d}",
+            scene=dict(
+                xaxis_title="X",
+                yaxis_title="Y",
+                zaxis_title=f"|PINN - Baseline| {z_name}",
+                camera=dict(eye=dict(x=1.6, y=-1.6, z=1.1)),
+            ),
+            height=600,
+            margin=dict(l=0, r=0, b=0, t=50),
+        )
+        st.plotly_chart(fig_diff, use_container_width=True)
+        st.caption(
+            f"Mean difference: {diff_grid.mean():.6f}. "
+            "Small values mean both models agree here."
+        )
+
+    # Download the grid used for the 3D plot
+    grid_df = pd.DataFrame({
+        "x": np.tile(xs, ny_3d),
+        "y": np.repeat(ys, nx_3d),
+        "t": t_3d,
+        "u": u_grid.ravel(),
+        "v": v_grid.ravel(),
+        "p": p_grid.ravel(),
+        "speed": speed_grid.ravel(),
+    })
+    st.download_button(
+        "Download 3D grid as CSV",
+        grid_df.to_csv(index=False),
+        file_name=f"aerotwin_3d_{model_3d}_{t_3d}.csv",
+        mime="text/csv",
+        key="download_3d",
+    )
 
 
 st.caption(
