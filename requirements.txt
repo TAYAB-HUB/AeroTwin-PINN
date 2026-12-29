@@ -8,3 +8,4 @@ deepxde
 streamlit 
 plotly
 scipy
+xgboost==3.2.0

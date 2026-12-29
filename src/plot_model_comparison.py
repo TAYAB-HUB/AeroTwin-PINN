@@ -19,12 +19,16 @@ data = pd.read_csv(
 metrics = ["MAE", "RMSE", "R2"]
 targets = ["u", "v", "p"]
 
-models = ["Linear Regression", "Random Forest"]
+models = [
+    "Linear Regression",
+    "Random Forest",
+    "XGBoost"
+]
 
-fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+fig, axes = plt.subplots(1, 3, figsize=(18, 6))
 
 x = np.arange(len(targets))
-width = 0.35
+width = 0.25
 
 for i, metric in enumerate(metrics):
 
@@ -41,23 +45,23 @@ for i, metric in enumerate(metrics):
             values.append(row[metric].iloc[0])
 
         axes[i].bar(
-            x + (j - 0.5) * width,
+            x + (j - 1) * width,
             values,
             width,
             label=model
         )
 
-    axes[i].set_title(metric)
+    axes[i].set_title(metric, fontsize=13)
     axes[i].set_xticks(x)
     axes[i].set_xticklabels(
         ["U Velocity", "V Velocity", "Pressure"]
     )
     axes[i].set_ylabel(metric)
     axes[i].grid(axis="y", alpha=0.3)
-    axes[i].legend()
+    axes[i].legend(fontsize=8)
 
 fig.suptitle(
-    "Linear Regression vs Random Forest",
+    "Linear Regression vs Random Forest vs XGBoost",
     fontsize=15
 )
 
